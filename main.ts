@@ -541,3 +541,42 @@ export const convolution = (data: Image, filter: number[][][], type = "coolred",
     return result;
 
 }// /convolution
+
+export const backwardConvolution = (data: Image, filter: number[][][], type = "coolred", stepRow: number = 1, stepCol: number = 1) => {
+
+    if (type !== "coolred" && type !== "grayscale") {
+        return data;
+    }// /if
+
+    switch (type) {
+
+        case "coolred":
+            // Implementation for coolred type
+            return backwardConvolutionCoolered(data, filter, stepRow, stepCol);
+
+        case "grayscale":
+            // Implementation for grayscale type
+            return backwardConvolutionGray(data as number[][], filter, stepRow, stepCol);
+
+        default:
+            console.log("Invalid type for backward convolution");
+            return data;
+
+    }// /switch
+
+}// /backwardConvolution
+
+const backwardConvolutionCoolered = (data: number[][][], filter: number[][][], stepRow: number, stepCol: number) => {
+    // Implementation for backward convolution for coolred type
+    // This function should handle the backward pass of convolution for color images
+    // You can implement the logic based on your requirements
+    return data; // Placeholder return, replace with actual implementation
+}// /backwardConvolutionCoolered
+
+
+const backwardConvolutionGray = (data: number[][], filter: number[][][], stepRow: number, stepCol: number) => {
+    // Implementation for backward convolution for grayscale type
+    // This function should handle the backward pass of convolution for grayscale images
+    // You can implement the logic based on your requirements
+    return data; // Placeholder return, replace with actual implementation
+}// /backwardConvolutionGray

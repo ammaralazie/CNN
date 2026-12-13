@@ -1,4 +1,4 @@
-import { convolution, buildFilter, relu, normalization, maxPoolingCoolered, flattenColor } from "./main.js";
+import { convolution, buildFilter, relu, normalization, maxPoolingCoolered, flattenColor, backwardConvolution } from "./main.js";
 import { loadImage } from "./loadImage.js";
 import * as filters from "./filters.js";
 
@@ -97,15 +97,20 @@ const groupTwo = [
     filters.goalPostVertical
 ]// /groupTwo
 
+let applayedGropOne: number[][][] = [];
+let applayedGropTwo: number[][][] = [];
+
 const extractFeatures = async (path: string) => {
 
     const rgb = await loadImage(path, 128);
     const normalized = normalization(rgb);
 
-    const layerOne = relu(applyFilters(normalized, groupOne, 3));
+    applayedGropOne = applyFilters(normalized, groupOne, 3);
+    const layerOne = relu(applayedGropOne);
     const pooledOne = maxPoolingCoolered(layerOne, 2, 2);
 
-    const layerTwo = relu(applyFilters(pooledOne, groupTwo, groupOne.length));
+    applayedGropTwo = applyFilters(pooledOne, groupTwo, groupOne.length);
+    const layerTwo = relu(applayedGropTwo);
     const pooledTwo = maxPoolingCoolered(layerTwo, 2, 2);
 
     const scaled = scaleChannels(pooledTwo);
@@ -114,7 +119,15 @@ const extractFeatures = async (path: string) => {
 
 }// /extractFeatures
 
-const vector = await extractFeatures("./files/1.webp");
+let vector: number[] = []
 
-console.log("Feature Vector:", vector);
-console.log(vector.length);
+export const forwardFilter = async () => {
+    vector = await extractFeatures("./files/1.webp");
+
+    return vector;
+}// /forwardFilter
+
+export const backwardFilter = (grad: number[]) => {
+    console.log("appliedGropOne", applayedGropOne);
+    console.log("appliedGropTwo", applayedGropTwo);
+}// /backwardFilter
