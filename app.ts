@@ -2,12 +2,35 @@ import { convolution, buildFilter, relu, normalization, maxPoolingCoolered, flat
 import { loadImage } from "./loadImage.js";
 import * as filters from "./filters.js";
 
+const groupOne: number[][] = [
+    filters.verticalGray,
+    filters.horizontalGray,
+    filters.edgeDetection,
+    filters.sideLineVertical,
+    filters.goalLineHorizontalTop,
+    filters.ballRing
+].map(f => [...f]);// /groupOne
+
+const groupTwo: number[][] = [
+    filters.penaltyBoxCornerTL,
+    filters.penaltyBoxCornerTR,
+    filters.penaltyBoxCornerBL,
+    filters.penaltyBoxCornerBR,
+    filters.crossJunction,
+    filters.penaltySpot,
+    filters.arcTopLeft,
+    filters.goalPostVertical
+].map(f => [...f]);// /groupTwo
+
+const usedFilters: { one: number[][]; two: number[][] } = { one: [], two: [] };
+
 const applyFilters = (image: number[][][], filterList: number[][], depth: number) => {
 
     const maps: number[][][] = [];
 
     for (let f = 0; f < filterList.length; f++) {
-        maps.push(convolution(image, buildFilter(filterList[f], depth)));
+        const filter = buildFilter(filterList[f], depth);
+        maps.push(convolution(image, filter));
     }
 
     const stacked: number[][][] = [];
@@ -77,30 +100,13 @@ const scaleChannels = (data: number[][][]) => {
 
 }// /scaleChannels
 
-const groupOne = [
-    filters.verticalGray,
-    filters.horizontalGray,
-    filters.edgeDetection,
-    filters.sideLineVertical,
-    filters.goalLineHorizontalTop,
-    filters.ballRing
-]// /groupOne
-
-const groupTwo = [
-    filters.penaltyBoxCornerTL,
-    filters.penaltyBoxCornerTR,
-    filters.penaltyBoxCornerBL,
-    filters.penaltyBoxCornerBR,
-    filters.crossJunction,
-    filters.penaltySpot,
-    filters.arcTopLeft,
-    filters.goalPostVertical
-]// /groupTwo
-
 let applayedGropOne: number[][][] = [];
 let applayedGropTwo: number[][][] = [];
 
 const extractFeatures = async (path: string) => {
+
+    usedFilters.one = groupOne.map(f => [...f]);
+    usedFilters.two = groupTwo.map(f => [...f]);
 
     const rgb = await loadImage(path, 128);
     const normalized = normalization(rgb);
@@ -128,6 +134,14 @@ export const forwardFilter = async () => {
 }// /forwardFilter
 
 export const backwardFilter = (grad: number[]) => {
-    console.log("appliedGropOne", applayedGropOne);
-    console.log("appliedGropTwo", applayedGropTwo);
+    console.log("usedFilters one : ", usedFilters.one);
+    console.log("usedFilters two : ", usedFilters.two);
 }// /backwardFilter
+
+vector = await forwardFilter();
+
+if (vector.length > 0) {
+    console.log("Vector length:", vector.length);
+    console.log("Vector:", vector);
+    backwardFilter([]);
+}
