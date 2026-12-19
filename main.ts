@@ -1,6 +1,10 @@
 type Pixel = [number, number, number];
 type Image = any | Pixel[][];
 
+export interface window {
+    size: number
+    step: number
+}// /window
 
 export const normalization = (data: Image) => {
 
@@ -580,3 +584,157 @@ const backwardConvolutionGray = (data: number[][], filter: number[][][], stepRow
     // You can implement the logic based on your requirements
     return data; // Placeholder return, replace with actual implementation
 }// /backwardConvolutionGray
+
+export const convertVector = (vector: number[], channels: number, rows: number, cols: number) => {
+
+    let index = 0;
+    const result: number[][][] = [];
+
+    for (let row = 0; row < rows; row++) {
+
+        result[row] = [];
+
+        for (let col = 0; col < cols; col++) {
+
+            result[row][col] = [];
+
+            for (let channel = 0; channel < channels; channel++) {
+                result[row][col][channel] = vector[index++];
+            }// /for channel
+
+        }// /for col
+
+    }// /for row
+
+    return result;
+
+} // /convertVector
+
+export const backwardScale = (grad: number[][][], pooled: number[][][], channels: number) => {
+
+    // first create a new array with the same dimensions as the pooled array, filled with zeros
+    const maxValues = Array(channels).fill(0)
+
+    for (let i = 0; i < pooled.length; i++) {
+        for (let j = 0; j < pooled[i].length; j++) {
+            for (let c = 0; c < channels; c++) {
+                maxValues[c] = Math.max(maxValues[c], pooled[i][j][c]);
+            }// /for c
+        }// /for j
+    }// /for i
+
+
+    for (let i = 0; i < grad.length; i++) {
+        for (let j = 0; j < grad[i].length; j++) {
+            for (let c = 0; c < channels; c++) {
+                if (maxValues[c] !== 0) {
+                    grad[i][j][c] = maxValues[c] !== 0 ? grad[i][j][c] / maxValues[c] : 0;
+                }// /if
+            }// /for c
+        }// /for j
+    }// /for i
+
+    return grad;
+
+}// /backwardScale
+
+export const backMaxPool = (grad: number[][][], input: number[][][], poolSize = 2, stride = 2) => {
+
+    const channels = input[0][0].length;
+    const result: number[][][] = [];
+
+    for (let i = 0; i < grad.length; i++) {
+        for (let j = 0; j < grad[i].length; j++) {
+            for (let c = 0; c < channels; c++) {
+
+                let maxRow = i * stride;
+                let maxCol = j * stride;
+
+                for (let m = 0; m < poolSize; m++) {
+                    for (let n = 0; n < poolSize; n++) {
+                        const r = i * stride + m;
+                        const col = j * stride + n;
+                        if (input[r][col][c] > input[maxRow][maxCol][c]) {
+                            maxRow = r;
+                            maxCol = col;
+                        }// /if
+                    }// /for n
+                }// /for m
+
+                for (let m = 0; m < poolSize; m++) {
+                    for (let n = 0; n < poolSize; n++) {
+                        const r = i * stride + m;
+                        const col = j * stride + n;
+                        result[r] ??= [];
+                        result[r][col] ??= [];
+                        result[r][col][c] = (r === maxRow && col === maxCol) ? grad[i][j][c] : 0;
+                    }// /for n
+                }// /for m
+
+            }// /for c
+        }// /for j
+    }// /for i
+
+    return result;
+
+}//backToMaxPoolTow
+
+
+export const backwardRelu = (grad: number[][][], input: number[][][]) =>
+    grad.map((row, i) =>
+        row.map((pixel, j) =>
+            pixel.map((g, c) => (input[i][j][c] > 0 ? g : 0))
+        )
+    );
+
+export const backCov = (dW: number[][][], learningRate: number, filters: number[][]) => {
+
+    const k = dW.length;
+
+    return filters.map((filter, f) => {
+
+        const updated = [...filter];
+
+        for (let m = 0; m < k; m++) {
+            for (let n = 0; n < dW[m].length; n++) {
+                updated[m * k + n] = filter[m * k + n] - learningRate * dW[m][n][f];
+            }// /for n
+        }// /for m
+
+        return updated;
+
+    });
+
+}// /backCov
+
+
+export const backInput = (
+    grad: number[][][],
+    filters: number[][],
+    rows: number,
+    cols: number,
+    channels: number
+) => {
+
+    const k = Math.sqrt(filters[0].length);
+    const result = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => new Array(channels).fill(0))
+    );
+
+    for (let f = 0; f < filters.length; f++) {
+        for (let i = 0; i < grad.length; i++) {
+            for (let j = 0; j < grad[i].length; j++) {
+                for (let m = 0; m < k; m++) {
+                    for (let n = 0; n < k; n++) {
+                        for (let c = 0; c < channels; c++) {
+                            result[i + m][j + n][c] += grad[i][j][f] * filters[f][m * k + n];
+                        }// /for c
+                    }// /for n
+                }// /for m
+            }// /for j
+        }// /for i
+    }// /for f
+
+    return result;
+
+}// /backInput      
