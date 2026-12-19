@@ -641,7 +641,7 @@ export const backwardScale = (grad: number[][][], pooled: number[][][], channels
 export const backMaxPool = (grad: number[][][], input: number[][][], poolSize = 2, stride = 2) => {
 
     const channels = input[0][0].length;
-    const result: number[][][] = [];
+    const result = input.map(row => row.map(() => new Array(channels).fill(0)));
 
     for (let i = 0; i < grad.length; i++) {
         for (let j = 0; j < grad[i].length; j++) {
@@ -661,15 +661,7 @@ export const backMaxPool = (grad: number[][][], input: number[][][], poolSize = 
                     }// /for n
                 }// /for m
 
-                for (let m = 0; m < poolSize; m++) {
-                    for (let n = 0; n < poolSize; n++) {
-                        const r = i * stride + m;
-                        const col = j * stride + n;
-                        result[r] ??= [];
-                        result[r][col] ??= [];
-                        result[r][col][c] = (r === maxRow && col === maxCol) ? grad[i][j][c] : 0;
-                    }// /for n
-                }// /for m
+                result[maxRow][maxCol][c] = grad[i][j][c];
 
             }// /for c
         }// /for j
@@ -677,7 +669,7 @@ export const backMaxPool = (grad: number[][][], input: number[][][], poolSize = 
 
     return result;
 
-}//backToMaxPoolTow
+}// /backMaxPool
 
 
 export const backwardRelu = (grad: number[][][], input: number[][][]) =>
