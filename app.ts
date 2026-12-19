@@ -1,8 +1,10 @@
-import { createNetwork, backward, forward } from "../DNN/app.js"
+import { createNetwork, backward, forward, loadNetwork, saveNetwork } from "../DNN/app.js"
 import { convolution, buildFilter, backInput, relu, normalization, maxPoolingCoolered, flattenColor, convertVector, backMaxPool, backwardScale, backwardRelu, backCov } from "./main.js";
 import { loadImage } from "./loadImage.js";
-import * as filters from "./filters.js";
+import * as filters from "./utils/filters.js";
 import { window } from "./main.js";
+import saveFilters from "./utils/saveFilters.js";
+import loadFilters from "./utils/loadFilters.js";
 
 const groupOne: number[][] = [
     filters.verticalGray,
@@ -118,6 +120,8 @@ let windowSize: window = {
 
 const extractFeatures = async (path: string) => {
 
+    const oldFilters = loadFilters()
+
     usedFilters.one = groupOne.map(f => [...f]);
     usedFilters.two = groupTwo.map(f => [...f]);
 
@@ -168,7 +172,7 @@ export const forwardFilter = async () => {
 
 const lossMin = 0.001;
 const lossMax = 0.01;
-const stableEpochs = 10;
+const stableEpochs = 0.000898;
 
 let stableCount = 0;
 
@@ -180,9 +184,12 @@ const startLearing = async () => {
     const learningRate = 0.05;
     const targets = [0, 1];
 
+
     vector = await forwardFilter();
 
-    const network = createNetwork([vector[0].length, ...hiddenLayers, 1]);
+    const network =
+        loadNetwork('./trained-dnn.json')
+        ?? createNetwork([vector[0].length, ...hiddenLayers, 1]);;
 
     for (let epoch = 0; epoch <= maxEpoch; epoch++) {
 
@@ -210,17 +217,18 @@ const startLearing = async () => {
             stableCount = 0;
         }//if
 
-        if (stableCount === stableEpochs || true) {
+        if (stableCount === stableEpochs) {
 
             stableCount = 0;
 
             backwardFilter(lastGrads);
 
-            break;
-
         }// /if
 
     }// /for
+
+    saveFilters(usedFilters)
+    saveNetwork(network);
 
 }// /startLearing
 
